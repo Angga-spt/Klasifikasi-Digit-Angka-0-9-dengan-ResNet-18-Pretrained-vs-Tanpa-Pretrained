@@ -1,0 +1,21 @@
+Model,Epoch,Train Loss,Val Loss,Train Acc (%),Val Acc (%)
+ResNet-18 (Pretrained),1,0.4656,0.3062,85.89,91.29
+ResNet-18 (Pretrained),2,0.2814,0.2446,91.80,92.93
+ResNet-18 (Pretrained),3,0.2423,0.2598,93.04,92.44
+ResNet-18 (Pretrained),4,0.2111,0.2238,93.97,93.51
+ResNet-18 (Pretrained),5,0.1849,0.2301,94.71,93.97
+ResNet-18 (Pretrained),6,0.1650,0.2342,95.31,93.68
+ResNet-18 (Pretrained),7,0.1493,0.2213,95.79,94.19
+ResNet-18 (Pretrained),8,0.1311,0.2092,96.24,94.46
+ResNet-18 (Pretrained),9,0.1167,0.2219,96.57,94.29
+ResNet-18 (Pretrained),10,0.1018,0.2264,97.08,94.44
+ResNet-18 (Tanpa Pretrained),1,0.6438,0.3609,79.31,89.02
+ResNet-18 (Tanpa Pretrained),2,0.3335,0.3365,89.78,89.86
+ResNet-18 (Tanpa Pretrained),3,0.2715,0.2875,91.70,91.45
+ResNet-18 (Tanpa Pretrained),4,0.2288,0.2517,93.18,92.42
+ResNet-18 (Tanpa Pretrained),5,0.1962,0.2481,94.12,92.95
+ResNet-18 (Tanpa Pretrained),6,0.1738,0.2285,94.81,93.50
+ResNet-18 (Tanpa Pretrained),7,0.1500,0.2291,95.55,93.58
+ResNet-18 (Tanpa Pretrained),8,0.1338,0.2344,96.01,93.71
+ResNet-18 (Tanpa Pretrained),9,0.1146,0.2345,96.58,93.88
+ResNet-18 (Tanpa Pretrained),10,0.0966,0.2532,97.05,93.44
