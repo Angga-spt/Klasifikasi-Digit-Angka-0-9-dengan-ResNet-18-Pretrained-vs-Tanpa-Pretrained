@@ -65,7 +65,7 @@ Project machine learning berbasis PyTorch untuk mengklasifikasikan citra angka d
 Aktifkan virtual environment `.venv` lalu instal paket dari `requirements.txt`:
 
 ```bash
-python3 -m venv .venv # ini buat jalanin python virtual jangan lupa jalanin ini dulu
+python3 -m venv .venv # ini buat jalanin python virtual jangan lupa jalanin ini dulu bebas ya pyton berapa ikutin lokal laptop aja biasanya python3
 source .venv/bin/activate
 pip install -r requirements.txt
 ```
