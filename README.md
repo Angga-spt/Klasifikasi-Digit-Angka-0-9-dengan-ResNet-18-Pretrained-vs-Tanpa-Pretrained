@@ -71,7 +71,7 @@ pip install -r requirements.txt
 
 ### 2. Menjalankan Pelatihan Perbandingan (Training)
 ```bash
-.venv/bin/python train_digit_resnet.py
+python train_digit_resnet.py
 ```
 Saat pertama kali dijalankan (jika folder `data/` dan cache bobot ResNet-18 belum ada), skrip memerlukan koneksi internet untuk mengunduh dataset SVHN dan bobot *pretrained*. Setelah selesai, skrip menghasilkan `best_resnet18_digit.pth`, `best_resnet18_scratch_digit.pth`, `grafik_training.png`, `confusion_matrix.png`, serta seluruh file tabel dan gambar di folder `results/`.
 
@@ -79,7 +79,7 @@ Saat pertama kali dijalankan (jika folder `data/` dan cache bobot ResNet-18 belu
 1. Siapkan gambar berisi **satu digit angka** (ter-crop cukup rapat menyerupai format SVHN) dan simpan sebagai `contoh_angka.jpg` di folder utama project (atau ubah nama file pada `running_test.py`).
 2. Jalankan perintah inferensi:
    ```bash
-   .venv/bin/python running_test.py
+   python running_test.py
    ```
 3. Skrip akan memuat `best_resnet18_digit.pth` (`map_location="cpu"`), menerapkan preprocessing yang sama dengan `test_transform`, lalu mencetak hasil prediksi beserta tingkat keyakinan (*softmax probability*):
    ```text
@@ -88,7 +88,7 @@ Saat pertama kali dijalankan (jika folder `data/` dan cache bobot ResNet-18 belu
 
 Jika ingin menguji cepat menggunakan salah satu gambar dari `data/test_32x32.mat`:
 ```bash
-.venv/bin/python -c "import scipy.io as sio; from PIL import Image; d=sio.loadmat('data/test_32x32.mat'); print('Label asli:', d['y'][0][0]%10); Image.fromarray(d['X'][:,:,:,0]).save('contoh_angka.jpg')" && .venv/bin/python running_test.py
+python -c "import scipy.io as sio; from PIL import Image; d=sio.loadmat('data/test_32x32.mat'); print('Label asli:', d['y'][0][0]%10); Image.fromarray(d['X'][:,:,:,0]).save('contoh_angka.jpg')" && .venv/bin/python running_test.py
 ```
 
 ---
@@ -101,7 +101,7 @@ Jika ingin menguji cepat menggunakan salah satu gambar dari `data/test_32x32.mat
 
 # pengecekan dataset berbentuk gambar contoh beberapa dari dataset nya di folder data
 ```python
-.venv/bin/python -c "
+python -c "
 import scipy.io as sio, matplotlib.pyplot as plt
 d = sio.loadmat('data/train_32x32.mat')
 X, y = d['X'], d['y']
