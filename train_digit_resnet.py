@@ -29,6 +29,9 @@ EPOCHS = 10
 LEARNING_RATE = 0.001
 TRAIN_RATIO = 0.85
 RESULTS_DIR = "results"
+# Jumlah proses pemuat data; augmentasi gambar dikerjakan CPU, jadi worker lebih banyak
+# membantu GPU tidak menganggur menunggu data
+NUM_WORKERS = min(4, os.cpu_count() or 1)
 
 IMAGENET_MEAN = [0.485, 0.456, 0.406]
 IMAGENET_STD = [0.229, 0.224, 0.225]
@@ -104,6 +107,10 @@ def train_and_evaluate(
     criterion = nn.CrossEntropyLoss()
     optimizer = optim.AdamW(model.parameters(), lr=LEARNING_RATE)
 
+    # Mixed precision (AMP) hanya aktif di GPU NVIDIA: mempercepat training & menghemat VRAM
+    use_amp = device.type == "cuda"
+    scaler = torch.amp.GradScaler("cuda", enabled=use_amp)
+
     history = {"train_loss": [], "val_loss": [], "train_acc": [], "val_acc": []}
     best_val_acc = 0.0
     best_epoch = 0
@@ -121,13 +128,16 @@ def train_and_evaluate(
             dynamic_ncols=True,
         )
         for images, labels in train_bar:
-            images, labels = images.to(device), labels.to(device)
+            images = images.to(device, non_blocking=True)
+            labels = labels.to(device, non_blocking=True)
 
-            optimizer.zero_grad()
-            outputs = model(images)
-            loss = criterion(outputs, labels)
-            loss.backward()
-            optimizer.step()
+            optimizer.zero_grad(set_to_none=True)
+            with torch.autocast(device_type=device.type, enabled=use_amp):
+                outputs = model(images)
+                loss = criterion(outputs, labels)
+            scaler.scale(loss).backward()
+            scaler.step(optimizer)
+            scaler.update()
 
             running_loss += loss.item() * images.size(0)
             _, predicted = outputs.max(1)
@@ -416,6 +426,14 @@ def main():
     os.makedirs(RESULTS_DIR, exist_ok=True)
     device = get_device()
     print(f"Menggunakan device: {device}")
+    if device.type == "cuda":
+        torch.backends.cudnn.benchmark = True  # Pilih algoritma konvolusi tercepat untuk ukuran input tetap
+        print(f"GPU: {torch.cuda.get_device_name(0)} | PyTorch {torch.__version__} | CUDA {torch.version.cuda}")
+    elif torch.version.cuda is None:
+        print(
+            "PERINGATAN: PyTorch yang terpasang adalah versi CPU-only. Jika punya GPU NVIDIA, "
+            "instal ulang PyTorch versi CUDA (lihat README bagian GPU)."
+        )
 
     # 2. Preprocessing & Augmentasi Citra
     # ResNet membutuhkan input 3 channel (RGB) dan normalisasi standar ImageNet
@@ -447,9 +465,17 @@ def main():
     train_dataset = Subset(full_train_aug, indices[:train_size])
     val_dataset = Subset(full_train_eval, indices[train_size:])
 
-    train_loader = DataLoader(train_dataset, batch_size=BATCH_SIZE, shuffle=True, num_workers=2)
-    val_loader = DataLoader(val_dataset, batch_size=BATCH_SIZE, shuffle=False, num_workers=2)
-    test_loader = DataLoader(test_dataset, batch_size=BATCH_SIZE, shuffle=False, num_workers=2)
+    # pin_memory mempercepat transfer CPU -> GPU; persistent_workers menghindari spawn ulang
+    # worker tiap epoch (proses spawn di Windows lambat)
+    loader_kwargs = {
+        "batch_size": BATCH_SIZE,
+        "num_workers": NUM_WORKERS,
+        "pin_memory": device.type == "cuda",
+        "persistent_workers": NUM_WORKERS > 0,
+    }
+    train_loader = DataLoader(train_dataset, shuffle=True, **loader_kwargs)
+    val_loader = DataLoader(val_dataset, shuffle=False, **loader_kwargs)
+    test_loader = DataLoader(test_dataset, shuffle=False, **loader_kwargs)
 
     save_dataset_samples(test_dataset, os.path.join(RESULTS_DIR, "contoh_sampel_dataset.png"))
 

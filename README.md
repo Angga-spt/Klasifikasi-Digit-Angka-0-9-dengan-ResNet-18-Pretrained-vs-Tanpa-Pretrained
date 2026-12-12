@@ -70,6 +70,26 @@ source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
+### 1b. (Opsional) Training dengan GPU NVIDIA di Windows
+`pip install -r requirements.txt` di Windows memasang PyTorch **versi CPU-only**. Agar training memakai GPU NVIDIA, instal ulang PyTorch versi CUDA di dalam venv:
+
+```bat
+python -m venv .venv
+.venv\Scripts\activate
+pip install -r requirements.txt
+pip uninstall -y torch torchvision
+pip install torch torchvision --index-url https://download.pytorch.org/whl/cu130
+```
+
+- GPU **RTX 50-series** (Blackwell, mis. RTX 5050) wajib memakai build **CUDA 12.8 ke atas** (`cu128`, `cu130`, ...). Build lama seperti `cu118`/`cu126` tidak mendukung GPU ini.
+- Versi CUDA build PyTorch harus ≤ "CUDA Version" yang tampil di `nvidia-smi`. Perintah terbaru bisa dipilih di https://pytorch.org/get-started/locally/.
+
+Verifikasi:
+```bat
+python -c "import torch; print(torch.__version__, torch.cuda.is_available(), torch.cuda.get_device_name(0))"
+```
+Jika hasilnya `True` + nama GPU, skrip otomatis memakai GPU (`Menggunakan device: cuda`) beserta mixed precision (AMP).
+
 ### 2. Menjalankan Pelatihan Perbandingan (Training)
 ```bash
 python train_digit_resnet.py
