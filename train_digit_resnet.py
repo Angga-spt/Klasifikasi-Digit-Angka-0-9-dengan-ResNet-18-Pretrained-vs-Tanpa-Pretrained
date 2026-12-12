@@ -20,6 +20,7 @@ from sklearn.metrics import (
 )
 from torch.utils.data import DataLoader, Subset
 from torchvision.models import ResNet18_Weights, resnet18
+from tqdm import tqdm
 
 # 1. Konfigurasi Hyperparameter, Seed & Device (Bahan Tabel Metodologi Jurnal)
 SEED = 42
@@ -67,12 +68,12 @@ def build_resnet18(weights, num_classes: int = 10) -> nn.Module:
     return model
 
 
-def evaluate_epoch(model, loader, criterion, device):
+def evaluate_epoch(model, loader, criterion, device, desc: str = "Validasi"):
     """Menjalankan evaluasi satu pass pada loader tanpa pembaruan gradien."""
     model.eval()
     total_loss, correct, total = 0.0, 0, 0
     with torch.no_grad():
-        for images, labels in loader:
+        for images, labels in tqdm(loader, desc=desc, unit="batch", leave=False, dynamic_ncols=True):
             images, labels = images.to(device), labels.to(device)
             outputs = model(images)
             loss = criterion(outputs, labels)
@@ -112,7 +113,14 @@ def train_and_evaluate(
         # --- Fase Training ---
         model.train()
         running_loss, correct, total = 0.0, 0, 0
-        for images, labels in train_loader:
+        train_bar = tqdm(
+            train_loader,
+            desc=f"Epoch {epoch + 1}/{EPOCHS} [Train]",
+            unit="batch",
+            leave=False,
+            dynamic_ncols=True,
+        )
+        for images, labels in train_bar:
             images, labels = images.to(device), labels.to(device)
 
             optimizer.zero_grad()
@@ -125,19 +133,25 @@ def train_and_evaluate(
             _, predicted = outputs.max(1)
             total += labels.size(0)
             correct += predicted.eq(labels).sum().item()
+            train_bar.set_postfix(
+                loss=f"{running_loss / total:.4f}",
+                acc=f"{100.0 * correct / total:.2f}%",
+            )
 
         train_loss = running_loss / total
         train_acc = 100.0 * correct / total
 
         # --- Fase Validasi ---
-        val_loss, val_acc = evaluate_epoch(model, val_loader, criterion, device)
+        val_loss, val_acc = evaluate_epoch(
+            model, val_loader, criterion, device, desc=f"Epoch {epoch + 1}/{EPOCHS} [Val]"
+        )
 
         history["train_loss"].append(train_loss)
         history["val_loss"].append(val_loss)
         history["train_acc"].append(train_acc)
         history["val_acc"].append(val_acc)
 
-        print(
+        tqdm.write(
             f"Epoch [{epoch + 1}/{EPOCHS}] | "
             f"Train Loss: {train_loss:.4f}, Acc: {train_acc:.2f}% | "
             f"Val Loss: {val_loss:.4f}, Acc: {val_acc:.2f}%"
@@ -157,7 +171,7 @@ def train_and_evaluate(
     all_preds, all_labels, all_probs = [], [], []
 
     with torch.no_grad():
-        for images, labels in test_loader:
+        for images, labels in tqdm(test_loader, desc="Evaluasi Test", unit="batch", leave=False, dynamic_ncols=True):
             images = images.to(device)
             outputs = model(images)
             probs = torch.softmax(outputs, dim=1)

@@ -3,3 +3,4 @@ torchvision
 scikit-learn
 matplotlib
 seaborn
+tqdm
